@@ -28,8 +28,6 @@ header{height:var(--hdr);display:flex;align-items:center;gap:18px;padding:0 20px
  background:linear-gradient(100deg,var(--sky-deep),var(--sky-deep2));color:#fff;box-shadow:inset 0 -3px 0 var(--sun)}
 header h1{font-size:28px;font-weight:800;letter-spacing:-.03em}
 header .what{font-size:14px;color:#dcecf9}
-header .brief{margin-left:auto;font-size:14px;color:#fff;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-header .brief span{background:rgba(255,255,255,.14);border-radius:99px;padding:2px 10px}
 
 /* desktop: chat | stage | goals, each column scrolls on its own */
 main{display:grid;grid-template-columns:minmax(320px,370px) minmax(0,1fr) minmax(300px,340px);height:calc(100vh - var(--hdr));height:calc(100dvh - var(--hdr))}
@@ -78,6 +76,11 @@ main>section,main>aside{min-height:0;overflow:auto}
 #funnel.flash .num{animation:fl .5s ease}
 @keyframes fl{from{opacity:.35;transform:translateY(3px)}}
 
+.vtabs{display:flex;gap:4px;margin-bottom:-6px}
+.vtabs button{border:1px solid var(--line);background:var(--bg2);border-radius:8px;padding:5px 14px;font-weight:600;font-size:14px;min-height:36px}
+.vtabs button[aria-selected=true]{background:var(--sky-deep);border-color:var(--sky-deep);color:#fff}
+.vtabs .vspot{margin-left:auto;align-self:center;font-size:13px;color:var(--mute)}
+.mapwrap[hidden]{display:none}
 .mapwrap{position:relative;border-radius:14px;overflow:hidden;background:#dbe9f4;border:1px solid var(--line)}
 #map{display:block;width:100%;height:clamp(320px,52vh,560px);touch-action:pan-y;cursor:grab}
 #layers{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 76px)}
@@ -93,6 +96,7 @@ main>section,main>aside{min-height:0;overflow:auto}
 #legend .pins button{margin-left:6px;border:1px solid var(--sun);background:#fff;color:var(--sun-ink);border-radius:99px;padding:3px 10px;font-weight:600;font-size:12.5px;min-height:30px}
 .mapctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 .mapctl button{width:40px;height:40px;border:0;border-radius:10px;background:rgba(255,255,255,.94);box-shadow:0 1px 3px rgba(12,42,67,.25);font:700 20px/1 "Instrument Sans",sans-serif;color:var(--ink)}
+.mapctl button[aria-pressed=true]{background:var(--sky-deep);color:#fff}
 .mapctl svg{width:18px;height:18px;vertical-align:middle}
 #searcharea{position:absolute;left:50%;top:56px;transform:translateX(-50%);border:0;border-radius:99px;padding:9px 18px;font-weight:700;min-height:42px;
  background:linear-gradient(180deg,var(--sun2),var(--sun));color:var(--on-sun);box-shadow:0 2px 10px rgba(12,42,67,.35)}
@@ -100,7 +104,7 @@ main>section,main>aside{min-height:0;overflow:auto}
 #busy{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(12,42,67,.88);color:#fff;border-radius:12px;padding:12px 18px;font-weight:600;max-width:80%}
 #toast{border-radius:10px;padding:10px 12px;background:var(--tint);border:1px solid var(--line);font-size:14px}
 #toast.err{background:#fff1e8;border-color:#f6cfb3;color:var(--sun-ink)}
-#classic{flex:none;font-size:12.5px;color:#dcecf9;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+#classic{flex:none;margin-left:auto;font-size:12.5px;color:#dcecf9;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 #datamode:empty{display:none}
 #datamode{font-size:12px;background:rgba(255,255,255,.18);border-radius:99px;padding:2px 10px;color:#fff}
 .attrib{position:absolute;right:8px;bottom:6px;font-size:11px;color:#fff;text-shadow:0 0 3px #000}
@@ -122,7 +126,7 @@ main>section,main>aside{min-height:0;overflow:auto}
 .sp-score{margin-left:auto;text-align:right}
 .sp-score .num{font-size:30px;font-weight:800;color:var(--sun-ink);line-height:1}
 .sp-score small{color:var(--mute);font-size:12px}
-.sp-body{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.sp-body{display:block}
 .sp-why{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
 .reasons{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
 .reasons li{display:grid;grid-template-columns:1fr 46px;gap:2px 10px;align-items:center}
@@ -139,11 +143,12 @@ main>section,main>aside{min-height:0;overflow:auto}
 .verdict{font:600 12px "Instrument Sans",sans-serif;border-radius:99px;padding:1px 8px;background:var(--sun);color:var(--on-sun)}
 .verdict.caution,.verdict.moved_down{background:#ffd8a8}.verdict.ruled_out{background:#e8d6d6;color:#6b2020}.verdict.none{background:var(--tint);color:var(--mute)}
 .ai button{margin-top:8px;border:1px solid var(--sun);background:#fff;color:var(--sun-ink);border-radius:8px;padding:6px 10px;font-weight:600}
-.sp-media{border-left:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+.sp-media{display:flex;flex-direction:column;min-width:0}
 .sp-tabs{display:flex;gap:4px;padding:10px 12px 0}
 .sp-tabs button{border:1px solid var(--line);background:var(--bg2);border-radius:8px;padding:5px 12px;font-weight:600;font-size:14px;min-height:36px}
 .sp-tabs button[aria-selected=true]{background:var(--sky-deep);border-color:var(--sky-deep);color:#fff}
-.view{margin:10px 12px;border-radius:10px;overflow:hidden;background:linear-gradient(180deg,#a9cdea,#f7c99a);aspect-ratio:4/3;position:relative}
+.view{border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#a9cdea,#f7c99a);border:1px solid var(--line);height:clamp(320px,52vh,560px);position:relative}
+.view[hidden]{display:none}
 .view img{width:100%;height:100%;object-fit:cover;display:block}
 .view .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:14px;color:var(--ink);font-size:14px}
 .view canvas{display:block}
@@ -198,7 +203,6 @@ button[disabled]{opacity:.55;cursor:default}
 @media (max-width:980px){
  :root{--hdr:auto}
  header{height:auto;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;flex-wrap:wrap;gap:4px 12px}
- header .brief{margin-left:0;justify-content:flex-start;width:100%}
  main{display:flex;flex-direction:column;height:auto}
  main>section,main>aside{overflow:visible}
  #chat{border-left:0;border-bottom:1px solid var(--line);order:-1} /* desktop: numbers left, chat right; phone keeps chat first */
@@ -210,7 +214,7 @@ button[disabled]{opacity:.55;cursor:default}
  #layers{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:calc(100% - 70px)}#layers button{flex:none}
  .wide{display:none}
  #legend{max-width:calc(100% - 24px)}
- .sp-body{grid-template-columns:1fr}.sp-media{border-left:0;border-top:1px solid var(--line)}
+ .view{height:62vh;height:62svh}
  .sp-head{flex-wrap:wrap}.sp-rank{order:3;width:100%}.sp-rank button{width:44px;height:44px}
  .ib{width:44px;height:44px}
 }
@@ -219,7 +223,6 @@ button[disabled]{opacity:.55;cursor:default}
 <body>
 <header>
   <h1>golden</h1><span class="what">Find where to stand, for any shot</span><span id="datamode"></span>
-  <div class="brief" id="hbrief" aria-label="The brief so far"></div>
   <a id="classic" href="classic/">Classic page</a>
 </header>
 <main>
@@ -232,22 +235,27 @@ button[disabled]{opacity:.55;cursor:default}
 
   <section id="stage" aria-label="Results">
     <div id="funnel" aria-label="How the points were cut down"></div>
+    <div class="vtabs" role="tablist" aria-label="View">
+      <button role="tab" data-t="map" aria-selected="true">Map</button><button role="tab" data-t="photo" aria-selected="false" disabled>Photo</button><button role="tab" data-t="3d" aria-selected="false" disabled>3D view</button>
+      <span class="vspot" id="vspot"></span>
+    </div>
     <div class="mapwrap">
       <canvas id="map" aria-label="Map of candidate points, coloured by score"></canvas>
       <div id="layers" role="toolbar" aria-label="Map layer"></div>
       <div id="legend" hidden></div>
-      <div class="mapctl"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">&minus;</button><button type="button" id="zfit" aria-label="Back to the searched area" title="Back to the searched area"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></button></div>
+      <div class="mapctl"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">&minus;</button><button type="button" id="zdrop" data-needs-server aria-pressed="false" aria-label="3D view anywhere: then click the map" title="3D view anywhere: click this, then click the map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4.5v9L12 20l-8-4.5v-9z"/><path d="M12 11l8-4.5M12 11v9M12 11L4 6.5"/></svg></button><button type="button" id="zfit" aria-label="Back to the searched area" title="Back to the searched area"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></button></div>
       <button type="button" id="searcharea" hidden data-needs-server>Search this area</button>
       <div id="busy" role="status" hidden></div>
       <div class="attrib" id="attrib"></div>
       <div class="empty" id="mapempty"><p>The map fills in once the brief is clear: every point I can stand on, coloured by how well it fits.</p></div>
     </div>
+    <div class="view" id="view" hidden></div>
     <div id="toast" role="status" hidden></div>
     <article id="spot" hidden aria-label="Selected spot"></article>
   </section>
 
   <section id="chat" aria-label="Brief">
-    <div class="top"><h2>Tell me the shot</h2><button type="button" id="newbrief">New brief</button></div>
+    <div class="top"><h2>Golden Chat</h2><button type="button" id="newbrief">New brief</button></div>
     <div id="log" aria-live="polite"></div>
     <div id="known"></div>
     <div id="choices"></div>
@@ -255,5 +263,5 @@ button[disabled]{opacity:.55;cursor:default}
     <form id="say"><label class="sr" for="msg">Message</label><textarea id="msg" rows="1" placeholder="Describe the shot"></textarea><button>Send</button></form>
   </section>
 </main>
-<script type="module" src="v2/js/app.js"></script>
+<script type="module" src="v2/js/app.js?v=fly"></script>
 </body></html>

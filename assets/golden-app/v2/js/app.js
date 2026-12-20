@@ -58,7 +58,6 @@ function goalWords(k) {
 const GREET = 'What do you want to shoot? Tell me what should be in the frame, the light and the day if you know them. I’ll ask about anything that changes where you stand.';
 function bubble(role, html) { const d = document.createElement('div'); d.className = `b ${role}`; d.innerHTML = html; $('#log').append(d); $('#log').scrollTop = 1e9; return d; }
 const chipHTML = t => / \(my pick\)$/.test(t) ? `<span class="chip pick" title="My pick: say if you want something else">${esc(t.replace(/ \(my pick\)$/, ''))}, my pick</span>` : `<span class="chip">${esc(t)}</span>`;
-function header(list) { $('#hbrief').innerHTML = list.map(t => `<span>${esc(t.replace(/ \(my pick\)$/, ''))}</span>`).join(''); }
 function choices(list) {
   $('#choices').innerHTML = list.map((t, i) => `<button type="button" class="${i ? '' : 'def'}">${esc(t)}</button>`).join('');
   $('#choices').querySelectorAll('button').forEach((b, i) => (b.onclick = () => send(list[i])));
@@ -70,7 +69,7 @@ async function send(text, go = false, instant = false) {
   const wait = bubble('agent', '<span class="dots" aria-label="Thinking"><i></i><i></i><i></i></span>');
   try {
     const r = await data.chat({ messages: S.messages, go, tz: 'America/Los_Angeles', instant });
-    wait.remove(); header(r.understood || []);
+    wait.remove();
     if (r.ask) {
       S.messages.push({ role: 'agent', text: r.ask.question });
       bubble('agent', esc(r.ask.question)); choices(r.ask.choices || []);
@@ -126,6 +125,7 @@ async function searchAgain(brief, why, opts = {}) {
   S.searching = false; setBusy(null);
 }
 function setBusy(why) {
+  if (why && viewTab !== 'map') setTab('map');
   $('#busy').hidden = !why; $('#busy').textContent = why || '';
   document.querySelectorAll('[data-needs-server]').forEach(b => (b.disabled = !!why));
 }
@@ -227,10 +227,17 @@ function flash() { const f = $('#funnel'); f.classList.remove('flash'); void f.o
 // ---------------------------------------------------------------- map, layers and legend
 const map = createMap($('#map'), {
   base: BASE,
-  onPick: n => { S.sel = n; renderSpot(); drawMap(); },
+  onPick: n => { dropped = null; S.sel = n; renderSpot(); drawMap(); },
+  // "3D view anywhere": a point the user dropped on the map, not one of the ranked spots
+  onDrop: pt => { armDrop(false); dropped = { lat: pt.lat, lon: pt.lon }; setTab('3d'); },
   onMove: prop => { $('#searcharea').hidden = !prop || !S.result; },
 });
 $('#searcharea').onclick = () => { const a = map.proposal(); if (a) searchAgain(editedBrief({ area: { lat: a.lat, lon: a.lon, radius_m: a.radius_m } }), `Searching ${a.radius_m} m around the middle of the map…`, { keepEdits: null }); };
+function armDrop(on) {
+  map.drop(on); $('#zdrop').setAttribute('aria-pressed', String(on));
+  toast(on ? 'Click anywhere on the map to stand there in the 3D view.' : '');
+}
+$('#zdrop').onclick = () => armDrop(!map.dropping());
 $('#zin').onclick = () => map.zoom(0.5); $('#zout').onclick = () => map.zoom(-0.5); $('#zfit').onclick = () => map.fitArea();
 function renderLayers() {
   const live = S.goals.map((g, k) => k).filter(k => !S.goals[k].removed);
@@ -254,11 +261,10 @@ function drawMap() {
 
 // ---------------------------------------------------------------- spot card
 const clock = iso => { const m = /T(\d\d):(\d\d)/.exec(iso || ''); if (!m) return ''; const h = +m[1]; return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`; };
-let mediaTab = 'photo';
 function renderSpot() {
   const el = $('#spot'), p = S.picks[S.sel];
   el.hidden = false;
-  if (!p) { el.innerHTML = '<div class="sp-head"><div class="sp-title"><h2>No spot passes every must</h2><p>Untick a must, or remove one, to let points back in.</p></div></div>'; return; }
+  if (!p) { showView(); el.innerHTML = '<div class="sp-head"><div class="sp-title"><h2>No spot passes every must</h2><p>Untick a must, or remove one, to let points back in.</p></div></div>'; return; }
   const sp = p.spot, r = S.result, inv = sp?.investigation;
   const roofUp = sp && sp.standing === 'roof' ? (sp.why.find(w => /^Roof \d+ m/.test(w)) || 'On a roof') : null;
   const sun = sp?.sun, when = sun ? [sun.hidden_at ? `sun behind the skyline at ${clock(sun.hidden_at)}` : 'sun clear to the horizon', sun.flat_sunset ? `sunset ${clock(sun.flat_sunset)}` : ''].filter(Boolean).join(', ') : '';
@@ -268,54 +274,67 @@ function renderSpot() {
     <div class="sp-head">
       <div class="sp-rank" role="tablist" aria-label="Top spots">${S.picks.map((q, n) => `<button role="tab" aria-pressed="${n === S.sel}" aria-label="Spot ${n + 1}${q.spot ? '' : ', new'}" class="${q.spot ? '' : 'new'}">${n + 1}</button>`).join('')}</div>
       <div class="sp-title"><h2>${esc(sp ? (roofUp || 'At street level') : 'New after your edit')}</h2>
-        <p>${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}${when ? `. ${esc(when.replace(/^./, c => c.toUpperCase()))}, ${sun.golden_min_visible} min of golden hour in view.` : '.'}</p></div>
+        <p>${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}${when ? `. ${esc(when.replace(/^./, c => c.toUpperCase()))}, ${sun.golden_min_visible} min of golden hour in view.` : '.'}${sp ? '' : ' No sun times yet: press <b>Check the new ones</b> above to get them.'}</p></div>
       <div class="sp-score"><span class="num">${fit}</span><br><small>fit, of 100</small></div>
     </div>
     <div class="sp-body">
-      <div class="sp-why">
-        <ul class="reasons">${live.map(k => { const g = S.goals[k], v = r.layers[k].heat.values[p.i] ?? 0, why = sp?.scores?.[k]?.why; const w = goalWords(k); return `
-          <li style="--c:${COLORS[k % COLORS.length]}"><span class="gname"><i></i>${esc(w.title)}${g.must ? ' <em>must, passes</em>' : ` <em>weight ${g.weight.toFixed(1)}</em>`}</span>
-          <span class="bar"><b style="width:${Math.round(v * 100)}%"></b></span><span class="v">${Math.round(v * 100)}</span>
-          <span class="w">${esc(why ? why.replace(/^[^:]*:\s*/, '') : w.about)}</span></li>`; }).join('')}</ul>
-        <div class="ai">${inv
-          ? `<h3>What the AI saw in the photos <span class="verdict ${inv.verdict}">${esc(VERDICT[inv.verdict] || inv.verdict)}</span></h3><p>${esc(inv.note)}</p>`
-          : sp ? `<h3>Not looked at by the AI <span class="verdict none">numbers only</span></h3><p>The scores come from the height map. The AI looks at the top few in aerial photos when it plans the shoot.</p>`
-          : `<h3>New after your edit <span class="verdict none">no sun times yet</span></h3><p>This point moved into the top ${S.K} when you changed a goal. Its goal scores above are the server’s; search again to get its exact sun times and reasons.</p><button type="button" id="checkone" data-needs-server>Get its sun times</button>`}</div>
-      </div>
       <div class="sp-media">
-        <div class="sp-tabs" role="tablist"><button role="tab" data-t="photo" aria-selected="${mediaTab === 'photo'}">Photo</button><button role="tab" data-t="3d" aria-selected="${mediaTab === '3d'}">3D view</button></div>
-        <div class="view" id="view"></div>
+        ${inv ? `<div class="ai" style="margin:10px 12px 0"><h3>What the AI saw in the photos <span class="verdict ${inv.verdict}">${esc(VERDICT[inv.verdict] || inv.verdict)}</span></h3><p>${esc(inv.note)}</p></div>` : ''}
         <ul class="calls">${sp?.building_id ? `<li><span>On building <b>${esc(sp.building_id)}</b></span><span class="mute">roof access needed</span></li>` : ''}
           <li><span class="mute">${esc(r.brief.date)}, ${r.brief.event === 'sunrise' ? 'sunrise' : 'sunset'}. <a href="https://www.google.com/maps/dir/?api=1&amp;destination=${+p.lat},${+p.lon}" target="_blank" rel="noopener">Directions</a></span></li></ul>
       </div>
     </div>`;
-  el.querySelectorAll('.sp-rank button').forEach((b, n) => (b.onclick = () => { S.sel = n; renderSpot(); drawMap(); }));
-  el.querySelectorAll('.sp-tabs button').forEach(b => (b.onclick = () => { mediaTab = b.dataset.t; renderSpot(); }));
-  const one = $('#checkone'); if (one) one.onclick = checkNew;
+  el.querySelectorAll('.sp-rank button').forEach((b, n) => (b.onclick = () => { dropped = null; S.sel = n; renderSpot(); drawMap(); }));
   setBusy(S.searching ? $('#busy').textContent : null);
+  showView();
+}
+let viewTab = 'map', shown = '', dropped = null;
+function setTab(t) { if (t === 'map') dropped = null; viewTab = t; showView(); }
+document.querySelectorAll('.vtabs button').forEach(b => (b.onclick = () => setTab(b.dataset.t)));
+// What the photo / 3D tabs show: a point dropped on the map, else the selected spot.
+const target = () => dropped ?? S.picks[S.sel];
+// Map, or the photo / 3D view of the selected spot (or dropped point), in the same box. Reloads only when the tab or the place changes.
+function showView() {
+  const p = target();
+  if (!p && viewTab !== 'map') viewTab = 'map';
+  document.querySelectorAll('.vtabs button').forEach(b => { b.setAttribute('aria-selected', String(b.dataset.t === viewTab)); if (b.dataset.t !== 'map') b.disabled = !p; });
+  const where = p === dropped ? 'Your dropped point' : `Spot ${S.sel + 1}`;
+  $('#vspot').textContent = p && viewTab !== 'map' ? `${where}, looking toward the ${S.result?.brief.event === 'sunrise' ? 'sunrise' : 'sunset'}${viewTab === '3d' ? '. Click it, then WASD to fly, Q/E down/up, Shift faster, R back' : ''}` : '';
+  const onMap = viewTab === 'map';
+  $('.mapwrap').hidden = !onMap; $('#view').hidden = onMap;
+  const key = onMap ? 'map' : `${viewTab} ${p.lat} ${p.lon}`;
+  if (key === shown) return;
+  shown = key;
+  if (onMap) { if (view3d) { try { view3d.dispose?.(); } catch (_) {} view3d = null; } $('#view').innerHTML = ''; drawMap(); return; }
   media(p);
 }
 let view3d = null;
 async function media(p) {
-  const v = $('#view'), az = p.spot?.sun?.hidden_az_deg ?? (S.result.brief.event === 'sunrise' ? 115 : 246);
+  const mediaTab = viewTab, sunrise = S.result?.brief.event === 'sunrise';
+  // a dropped point has no skyline of its own: look the way the selected spot's sun sets, else low in the west/east
+  const ref = p.spot ?? S.picks[S.sel]?.spot;
+  const v = $('#view'), az = ref?.sun?.hidden_az_deg ?? (sunrise ? 115 : 246), el = ref?.sun?.hidden_elev_deg ?? 3;
+  const label = p === dropped ? 'your dropped point' : `spot ${S.sel + 1}`;
   if (view3d) { try { view3d.dispose?.(); } catch (_) {} view3d = null; }
   if (mediaTab === 'photo') {
     v.innerHTML = '<div class="ph">Loading the aerial photo…</div>';
     try {
       const r = await fetch(`${BASE}/api/photo?lat=${p.lat}&lon=${p.lon}&look_az_deg=${Math.round(az)}&radius_m=150&max_px=1024`);
       if (!r.ok) throw 0; const m = await r.json();
-      if (S.picks[S.sel] !== p || mediaTab !== 'photo') return;
-      v.innerHTML = `<img alt="Aerial photo looking toward the ${S.result.brief.event} from spot ${S.sel + 1}" src="${esc(BASE + m.image_url)}">`;
-    } catch (_) { if (S.picks[S.sel] === p) v.innerHTML = '<div class="ph">No aerial photo here: golden’s server isn’t reachable, or has none cached for this spot.</div>'; }
+      if (target() !== p || viewTab !== 'photo') return;
+      v.innerHTML = `<img alt="Aerial photo looking toward the ${sunrise ? 'sunrise' : 'sunset'} from ${label}" src="${esc(BASE + m.image_url)}">`;
+    } catch (_) { if (target() === p) v.innerHTML = '<div class="ph">No aerial photo here: golden’s server isn’t reachable, or has none cached for this place.</div>'; }
   } else {
     v.innerHTML = '<div class="ph">Loading the 3D view…</div>';
     try {
       const at = await fetch(`${BASE}/api/mesh/at?lat=${p.lat}&lon=${p.lon}`).then(r => (r.ok ? r.json() : Promise.reject()));
-      const m = await import('../../js/meshview.js');
-      if (S.picks[S.sel] !== p || mediaTab !== '3d') return;
+      const m = await import('../../js/meshview.js?v=fly');
+      if (target() !== p || viewTab !== '3d') return;
       v.innerHTML = '';
       view3d = await m.create({ host: v, base: BASE, lat: p.lat, lon: p.lon, yaw: az, tilesetUrl: at.tileset_url, attribution: at.attribution, onStatus: () => {} });
-    } catch (_) { if (S.picks[S.sel] === p) v.innerHTML = '<div class="ph">No 3D view here: golden’s server isn’t reachable, or has no mesh for this spot.</div>'; }
+      // the sky shader needs a sun position (black without one): the sun where it meets the spot's skyline, else low in the west/east
+      view3d.setSun?.(az, el);
+    } catch (_) { if (target() === p) v.innerHTML = '<div class="ph">No 3D view here: golden’s server isn’t reachable, or Vexcel has no 3D mesh for this place.</div>'; }
   }
 }
 
